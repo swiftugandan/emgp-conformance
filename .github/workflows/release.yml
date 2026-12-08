@@ -36,7 +36,7 @@ jobs:
           VERSION="${TAG#v}"
           grep -Fq "**Suite version:** ${VERSION}" README.md
           ARCHIVE="emgp-conformance-${TAG}.tar.gz"
-          tar --sort=name --mtime="@0" --owner=0 --group=0 --numeric-owner --exclude='./.git' --exclude='./bin' --exclude='./artifacts' --exclude='./__pycache__' --exclude='./emgp-report.json' --exclude='./emgp-junit.xml' -czf "${ARCHIVE}" .
+          tar --sort=name --mtime="@0" --owner=0 --group=0 --numeric-owner --exclude="./${ARCHIVE}" --exclude='./.git' --exclude='./bin' --exclude='./artifacts' --exclude='./__pycache__' --exclude='./emgp-report.json' --exclude='./emgp-junit.xml' -czf "${ARCHIVE}" .
           TREE_SHA="$(find . -type f ! -path './.git/*' ! -path './bin/*' ! -path './artifacts/*' ! -name 'suite-manifest.json' ! -name 'SHA256SUMS' ! -name 'emgp-conformance-v*.tar.gz' -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)"
           CATALOGUE_SHA="$(sha256sum test-catalog.json | cut -d' ' -f1)"
           ARCHIVE_SHA="$(sha256sum "${ARCHIVE}" | cut -d' ' -f1)"
