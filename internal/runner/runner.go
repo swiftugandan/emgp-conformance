@@ -102,6 +102,7 @@ func (r *Runner) handlers() map[string]testFunc {
 		"CORE-05":      r.testMethodHeaderConsistency,
 		"CORE-06":      r.testRequestSize,
 		"CORE-08":      r.testMRTR,
+		"CORE-11":      r.testHeaderAllowlist,
 		"CORE-13":      r.testProtocolHeaderConsistency,
 		"CORE-14":      r.testMissingProtocolHeader,
 		"CORE-15":      r.testMissingMethodHeader,
