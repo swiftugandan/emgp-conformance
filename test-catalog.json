@@ -47,9 +47,9 @@
     "id": "CORE-07",
     "module": "EMGP-Core",
     "title": "SSE stream, cancellation and backpressure",
-    "automation": "planned",
+    "automation": "automated",
     "purpose": "Verify response-stream framing, delivery and cancellation propagation.",
-    "prerequisite": "Requires a streaming fixture and robust SSE event parser; not yet implemented in suite v0.2.0."
+    "prerequisite": "Fixture control API must be reachable. The fixture tool stream_sse emits SSE; client disconnect must cancel upstream and the first event must not be withheld until later paced chunks."
   },
   {
     "id": "CORE-08",
@@ -283,8 +283,9 @@
     "id": "ROUTE-01",
     "module": "EMGP-Core",
     "title": "Destination integrity and SSRF controls",
-    "automation": "planned",
-    "purpose": "Verify unapproved destinations and redirects are never contacted."
+    "automation": "automated",
+    "purpose": "Verify unapproved destinations and redirects are never contacted.",
+    "prerequisite": "Fixture control API must be reachable. The fixture tool ssrf_redirect issues an HTTP redirect to an unapproved same-host trap; the trap must not be contacted."
   },
   {
     "id": "ROUTE-02",

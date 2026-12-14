@@ -6,9 +6,12 @@
 - Executable ROUTE-02: fixture tool `unsafe_write` applies a side effect and drops the connection; the gateway must not replay that non-idempotent call.
 - Conditional OBS-03 and OPS-01 using harness-provided hook executables (audit sink fail/restore, invalid config reload). Missing hooks are `SKIP`, never `PASS`.
 - Adapter documentation in `docs/hooks.md` and draft, non-normative interpretations in PROFILE-GAPS (G-11, G-12, G-13).
+- Executable CORE-07: fixture tool `stream_sse` emits a deterministic SSE stream; the runner checks framing, heartbeat forwarding, cancellation propagation and write backpressure.
+- Executable ROUTE-01: fixture tool `ssrf_redirect` issues HTTP 307 toward a loopback trap; encoded Location values must not produce trap hits.
+- Draft, non-normative interpretations in PROFILE-GAPS G-14 and G-15.
 
 ### Changed
-- Catalogue automation for the 51 existing IDs is now 16 automated, 24 conditional and 11 planned. No IDs were added or removed.
+- Catalogue automation for the 51 existing IDs is now 18 automated, 24 conditional and 9 planned. No IDs were added or removed.
 
 ## 0.3.0 — 2026-12-06
 

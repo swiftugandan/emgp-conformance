@@ -42,8 +42,8 @@ The test fixture deliberately includes two Skills with the same `frontmatter.nam
 ## What is included
 
 - A single Go executable with `run`, `fixture`, `authority`, `list`, and `version` commands.
-- A deterministic mock MCP upstream implementing core protocol, Tasks, Skills, Events poll, and MCP Apps test paths. The fixture tool `unsafe_write` records a side effect and drops the connection for ROUTE-02.
-- A fixture control API exposing per-method and per-tool call counters, plus per-nonce side-effect counts. Negative tests use it to prove rejected requests did not reach the upstream, and that a dropped non-idempotent call was not replayed.
+- A deterministic mock MCP upstream implementing core protocol, Tasks, Skills, Events poll, and MCP Apps test paths. The fixture tool `unsafe_write` records a side effect and drops the connection for ROUTE-02. `stream_sse` emits a deterministic SSE stream for CORE-07. `ssrf_redirect` issues HTTP 307 toward a loopback trap for ROUTE-01.
+- A fixture control API exposing per-method and per-tool call counters, plus per-nonce side-effect counts, SSE cancellation/write counters and SSRF trap hits. Negative tests use it to prove rejected requests did not reach the upstream, that a dropped non-idempotent call was not replayed, that client disconnect cancelled the upstream stream, and that unapproved redirects were not followed.
 - Optional harness hook executables for OBS-03 and OPS-01. See [docs/hooks.md](docs/hooks.md). Missing hooks are `SKIP`, never `PASS`.
 - JSON and JUnit XML reports. Reports contain no bearer tokens or request bodies.
 - A machine-readable test catalogue (`emgp-conformance list --json`) for CI and test orchestration.
@@ -73,7 +73,7 @@ Or use `make build test vet`; the build target creates `bin/` automatically.
 The fixture exposes:
 
 - `POST /mcp` — MCP endpoint.
-- `GET /__control/stats` — test-only method/tool invocation counters, per-nonce side-effect counts and connection-drop count.
+- `GET /__control/stats` — test-only method/tool invocation counters, per-nonce side-effect counts, connection-drop count, SSE cancellation/write counters and SSRF trap hits.
 - `POST /__control/reset` — reset counters.
 
 The fixture is intentionally unauthenticated and binds to loopback by default. If a gateway runs in another network namespace, explicitly bind to an interface reachable from that isolated test network; do not publish it to the internet or connect it to production data.
@@ -220,7 +220,7 @@ Only `PASS` contributes to passing conformance evidence. A skipped or unimplemen
 
 ## Automated coverage in v0.3.0
 
-The catalogue now contains 51 tests: 16 automated, 24 conditional and 11 planned. Automation status is checked against registered runner handlers in CI.
+The catalogue now contains 51 tests: 18 automated, 24 conditional and 9 planned. Automation status is checked against registered runner handlers in CI.
 
 | Test | Status | Assertion |
 |---|---|---|
@@ -230,6 +230,7 @@ The catalogue now contains 51 tests: 16 automated, 24 conditional and 11 planned
 | CORE-04 | Automated | JSON-RPC ID, result discriminator and tool payload fidelity |
 | CORE-05 | Automated | `Mcp-Method` mismatch rejected before upstream execution |
 | CORE-06 | Conditional | Configured request-size boundary |
+| CORE-07 | Automated | SSE framing and heartbeat forwarding; first paced event is not withheld; client disconnect cancels upstream |
 | CORE-08 | Automated | MRTR input request and response preservation |
 | CORE-13 | Automated | `MCP-Protocol-Version` header/body mismatch rejected |
 | CORE-14 | Conditional | Missing protocol header rejected on a modern-only route |
@@ -261,6 +262,7 @@ The catalogue now contains 51 tests: 16 automated, 24 conditional and 11 planned
 | APP-01 | Automated | Tool/UI association and UI resource content, MIME type and CSP metadata fidelity |
 | EVENT-01 | Automated | Events capability, descriptors, null-cursor bootstrap, bounded poll pages, cursor progression and payload fidelity |
 | EVENT-02 | Conditional | Cross-principal event cursor reuse denied before upstream history access |
+| ROUTE-01 | Automated | `ssrf_redirect` reaches the fixture; HTTP 307 toward the unapproved loopback trap is not followed |
 | ROUTE-02 | Automated | Non-idempotent `unsafe_write` reaches upstream once; the fixture drops the connection after the side effect and a replay fails the test |
 | OBS-03 | Conditional | After a harness audit-sink fault, client-visible success matches the declared `fail_open` or `fail_closed` mode |
 | OPS-01 | Conditional | After a harness invalid-config reload, last-known-good echo serving continues |
@@ -308,7 +310,7 @@ These checks validate the runner, fixture and reference shim. They do not certif
 
 New checks should be isolated black-box test functions and added to `internal/suite/catalog.go`. Every test should identify its profile requirement, fixture prerequisites, expected external behaviour, negative side-effect assertion and evidence. Never turn a planned test into a pass merely because the relevant MCP method is forwarded.
 
-Faults that cannot be produced over the MCP endpoint use the hook adapter in [docs/hooks.md](docs/hooks.md): the harness names environment variables that hold absolute paths of executables. Interpretations of ROUTE-02, OBS-03 and OPS-01 that are not settled in EMGP 0.3.0 are recorded in PROFILE-GAPS as draft, non-normative text.
+Faults that cannot be produced over the MCP endpoint use the hook adapter in [docs/hooks.md](docs/hooks.md): the harness names environment variables that hold absolute paths of executables. Interpretations of ROUTE-02, OBS-03, OPS-01, CORE-07 and ROUTE-01 that are not settled in EMGP 0.3.0 are recorded in PROFILE-GAPS as draft, non-normative text.
 
 ## References
 

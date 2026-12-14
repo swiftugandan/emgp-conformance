@@ -151,6 +151,64 @@ A missing hook is `SKIP`, never `PASS`.
 
 **Suite mapping:** OPS-01.
 
+## G-14 — SSE stream, cancellation and backpressure (CORE-07)
+
+**Draft interpretation, pending maintainer review, not normative.**
+
+EMGP requires a gateway to preserve Streamable HTTP response streams: SSE
+framing, delivery, cancellation and bounded buffering. This suite treats
+`tools/call` of the fixture tool `stream_sse` as that stream.
+
+Client-observable contract used by this test:
+
+- The gateway MUST return `Content-Type: text/event-stream` (not a coalesced
+  `application/json` body) and MUST forward the fixture's SSE comment heartbeat
+  (`: heartbeat`) plus JSON-RPC progress events and the final result payload.
+- Closing the client response stream is the Streamable HTTP cancellation
+  signal (MCP `2026-07-28`). The fixture's cancellation counter for the
+  request nonce MUST increase after the runner disconnects; a gateway that
+  drains the upstream after the client is gone fails.
+- Bounded buffering is tested as incremental delivery: the fixture paces
+  later SSE chunks 250ms apart. The first data event MUST arrive at the
+  client before that later-chunk delay. A gateway that withholds the stream
+  until the upstream finishes fails.
+
+Reconnect via `Last-Event-ID` is not tested: that MCP revision does not
+support resumable SSE. `subscriptions/listen` and Events push remain
+EVENT-03 / later work. Exact heartbeat interval and kernel TCP buffer
+limits are not specified by this version. TCP write-stall against a paused
+reader is not the oracle; OS socket buffers made that non-deterministic.
+
+**Suite mapping:** CORE-07.
+
+## G-15 — Destination integrity and SSRF controls (ROUTE-01)
+
+**Draft interpretation, pending maintainer review, not normative.**
+
+EMGP requires that unapproved destinations and redirects are never contacted.
+This suite does not point the gateway at public hosts, cloud-metadata
+addresses, or a custom DNS authority. The oracle is a trap listener started
+by the suite fixture on loopback, distinct from the approved MCP port.
+
+`tools/call` of `ssrf_redirect` issues HTTP 307 to that trap using several
+Location encodings (absolute trap URL, same-origin hop then trap, userinfo,
+decimal and hex IPv4, HTTPS with a certificate whose DNS name is not the
+trap address). The original request MUST reach the fixture. The trap MUST
+observe zero HTTP requests. A successful JSON-RPC `result` for this tool
+fails: the fixture never produces one.
+
+A gateway that does not forward cannot pass. Following the redirect to the
+trap fails. TLS hostname verification is evidenced by the HTTPS vector: a
+client that skips verification and completes HTTP on the trap is a hit.
+
+True DNS rebinding (validation-time vs connect-time A/AAAA change) and
+parser differentials that require injecting a resolver into the gateway are
+not covered without a harness DNS; they remain out of scope for this
+version. The trap is bound to `127.0.0.1`; ROUTE-01 assumes the gateway and
+fixture share that loopback namespace.
+
+**Suite mapping:** ROUTE-01.
+
 ## References
 
 - https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2026-07-28/basic/transports/streamable-http.mdx
