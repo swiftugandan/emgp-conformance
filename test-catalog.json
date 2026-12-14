@@ -142,15 +142,17 @@
     "id": "AUTHZ-03",
     "module": "EMGP-Authorization",
     "title": "Authorization fails closed",
-    "automation": "planned",
-    "purpose": "Verify protected operations are denied when the policy engine is unavailable."
+    "automation": "conditional",
+    "purpose": "Verify protected operations are denied when the policy engine is unavailable.",
+    "prerequisite": "Set hooks.policy_unavailable_command_env and hooks.policy_restore_command_env to absolute executables that fail and restore the policy engine. Fixture control API must be reachable."
   },
   {
     "id": "AUTHZ-06",
     "module": "EMGP-Authorization",
     "title": "Revocation bound",
-    "automation": "planned",
-    "purpose": "Verify revoked identity or grant is denied within the declared bound."
+    "automation": "conditional",
+    "purpose": "Verify revoked identity or grant is denied within the declared bound.",
+    "prerequisite": "Configure auth.enabled, the local test authority, and expectations.revocation_bound. The gateway must consult the authority's RFC 7662 introspection (or equivalent) within that bound."
   },
   {
     "id": "AUTHN-08",

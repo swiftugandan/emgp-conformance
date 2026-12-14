@@ -60,6 +60,8 @@ type Hooks struct {
 	AuditFailCommandEnv           string `json:"audit_fail_command_env"`
 	AuditRestoreCommandEnv        string `json:"audit_restore_command_env"`
 	ConfigReloadInvalidCommandEnv string `json:"config_reload_invalid_command_env"`
+	PolicyUnavailableCommandEnv   string `json:"policy_unavailable_command_env"`
+	PolicyRestoreCommandEnv       string `json:"policy_restore_command_env"`
 	AuditOnFailure                string `json:"audit_on_failure"`
 }
 
@@ -73,6 +75,7 @@ type Expectations struct {
 	ExpectCrossPrincipalEventDenied    bool     `json:"expect_cross_principal_event_denied"`
 	AllowMissingProtocolHeaderLegacy   bool     `json:"allow_missing_protocol_header_legacy"`
 	MaximumRequestBytes                int64    `json:"maximum_request_bytes"`
+	RevocationBound                    string   `json:"revocation_bound"`
 }
 
 type Run struct {
@@ -140,6 +143,18 @@ func (c *Config) Validate() error {
 	}
 	if c.Expectations.MaximumRequestBytes < 0 {
 		return errors.New("expectations.maximum_request_bytes cannot be negative")
+	}
+	if bound := strings.TrimSpace(c.Expectations.RevocationBound); bound != "" {
+		d, err := time.ParseDuration(bound)
+		if err != nil {
+			return fmt.Errorf("expectations.revocation_bound: %w", err)
+		}
+		if d < 0 {
+			return errors.New("expectations.revocation_bound cannot be negative")
+		}
+		if d > 30*time.Second {
+			return errors.New("expectations.revocation_bound exceeds the runner's 30s safety ceiling")
+		}
 	}
 	switch strings.ToLower(strings.TrimSpace(c.Hooks.AuditOnFailure)) {
 	case "", "fail_open", "fail_closed":

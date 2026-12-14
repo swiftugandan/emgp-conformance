@@ -73,3 +73,23 @@ func TestValidateAllowsEmptyAndKnownAuditFailureModes(t *testing.T) {
 		}
 	}
 }
+
+func TestValidateRejectsInvalidRevocationBound(t *testing.T) {
+	for _, bound := range []string{"nope", "-1s", "31s"} {
+		cfg := validConfig()
+		cfg.Expectations.RevocationBound = bound
+		if err := cfg.Validate(); err == nil {
+			t.Fatalf("Validate accepted expectations.revocation_bound %q", bound)
+		}
+	}
+}
+
+func TestValidateAllowsEmptyAndInRangeRevocationBound(t *testing.T) {
+	for _, bound := range []string{"", "0s", "2s", "30s"} {
+		cfg := validConfig()
+		cfg.Expectations.RevocationBound = bound
+		if err := cfg.Validate(); err != nil {
+			t.Fatalf("Validate rejected expectations.revocation_bound %q: %v", bound, err)
+		}
+	}
+}
