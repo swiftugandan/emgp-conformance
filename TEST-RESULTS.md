@@ -46,14 +46,16 @@ The generated catalogue contains **51 uniquely identified tests**:
 
 | Automation status | Count | Interpretation |
 |---|---:|---|
-| Automated | 15 | Runnable without extra topology or credentials |
-| Conditional | 22 | Implemented; requires configuration, credentials or gateway topology |
-| Planned | 14 | Not implemented; emitted as `SKIP`, never `PASS` |
+| Automated | 16 | Runnable without extra topology or credentials |
+| Conditional | 24 | Implemented; requires configuration, credentials, gateway topology or harness hooks |
+| Planned | 11 | Not implemented; emitted as `SKIP`, never `PASS` |
 
 ## Interpretation and limitations
 
 These results verify the conformance runner, deterministic test authority, fixtures and reference gateway shim. They do **not** demonstrate that a separately deployed gateway conforms. A target gateway must be configured to trust the authority issuer/JWKS, validate the exact resource audience and enforce the declared scopes, then run these tests against its own public MCP endpoint.
 
 The bundled authority is a loopback-first test dependency. It is not a production IdP or OAuth authorization server. HTTP is used only for local loopback tests; non-loopback binds require TLS, an admin token and an HTTPS issuer. Its administrative token-mint endpoints must never be exposed to untrusted networks.
+
+ROUTE-02, OBS-03 and OPS-01 are now executable against this suite's fixture and hook adapter. OBS-03 and OPS-01 remain `SKIP` unless the harness provides the hook executables documented in `docs/hooks.md`.
 
 The v0.3.0 fixture checks ID-JAG `jti` presence but does not persist consumed identifiers, so one-time replay prevention is not yet covered. It also does not implement `private_key_jwt`, browser SSO, SAML, multi-tenant issuer policy, production key rotation, token introspection/revocation, Events push/webhooks, Server Cards, or independent third-party gateway certification.

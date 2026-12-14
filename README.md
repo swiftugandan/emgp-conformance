@@ -42,8 +42,9 @@ The test fixture deliberately includes two Skills with the same `frontmatter.nam
 ## What is included
 
 - A single Go executable with `run`, `fixture`, `authority`, `list`, and `version` commands.
-- A deterministic mock MCP upstream implementing core protocol, Tasks, Skills, Events poll, and MCP Apps test paths.
-- A fixture control API exposing per-method and per-tool call counters. Negative tests use it to prove rejected requests did not reach the upstream.
+- A deterministic mock MCP upstream implementing core protocol, Tasks, Skills, Events poll, and MCP Apps test paths. The fixture tool `unsafe_write` records a side effect and drops the connection for ROUTE-02.
+- A fixture control API exposing per-method and per-tool call counters, plus per-nonce side-effect counts. Negative tests use it to prove rejected requests did not reach the upstream, and that a dropped non-idempotent call was not replayed.
+- Optional harness hook executables for OBS-03 and OPS-01. See [docs/hooks.md](docs/hooks.md). Missing hooks are `SKIP`, never `PASS`.
 - JSON and JUnit XML reports. Reports contain no bearer tokens or request bodies.
 - A machine-readable test catalogue (`emgp-conformance list --json`) for CI and test orchestration.
 
@@ -72,7 +73,7 @@ Or use `make build test vet`; the build target creates `bin/` automatically.
 The fixture exposes:
 
 - `POST /mcp` — MCP endpoint.
-- `GET /__control/stats` — test-only method/tool invocation counters.
+- `GET /__control/stats` — test-only method/tool invocation counters, per-nonce side-effect counts and connection-drop count.
 - `POST /__control/reset` — reset counters.
 
 The fixture is intentionally unauthenticated and binds to loopback by default. If a gateway runs in another network namespace, explicitly bind to an interface reachable from that isolated test network; do not publish it to the internet or connect it to production data.
@@ -201,6 +202,10 @@ The selected tests run sequentially. JSON and JUnit reports are written to the c
 | `expectations.expect_cross_principal_event_denied` | Enables EVENT-02 when true and two distinct tokens are present |
 | `expectations.allow_missing_protocol_header_legacy` | Skips CORE-14 when the route intentionally accepts compatible legacy clients |
 | `expectations.maximum_request_bytes` | Documented request limit for CORE-06; zero disables it |
+| `hooks.audit_on_failure` | Declared audit fail-safe mode for OBS-03: `fail_open` or `fail_closed` |
+| `hooks.audit_fail_command_env` | Env var naming an absolute executable that makes the audit sink fail |
+| `hooks.audit_restore_command_env` | Env var naming an absolute executable that restores the audit sink |
+| `hooks.config_reload_invalid_command_env` | Env var naming an absolute executable that triggers a reload of invalid configuration |
 | `run.include` / `run.exclude` | Test IDs to include or exclude |
 | `run.report_path` / `run.junit_path` | JSON and optional JUnit output paths |
 
@@ -215,7 +220,7 @@ Only `PASS` contributes to passing conformance evidence. A skipped or unimplemen
 
 ## Automated coverage in v0.3.0
 
-The catalogue now contains 51 tests: 15 automated, 22 conditional and 14 planned. Automation status is checked against registered runner handlers in CI.
+The catalogue now contains 51 tests: 16 automated, 24 conditional and 11 planned. Automation status is checked against registered runner handlers in CI.
 
 | Test | Status | Assertion |
 |---|---|---|
@@ -256,8 +261,11 @@ The catalogue now contains 51 tests: 15 automated, 22 conditional and 14 planned
 | APP-01 | Automated | Tool/UI association and UI resource content, MIME type and CSP metadata fidelity |
 | EVENT-01 | Automated | Events capability, descriptors, null-cursor bootstrap, bounded poll pages, cursor progression and payload fidelity |
 | EVENT-02 | Conditional | Cross-principal event cursor reuse denied before upstream history access |
+| ROUTE-02 | Automated | Non-idempotent `unsafe_write` reaches upstream once; the fixture drops the connection after the side effect and a replay fails the test |
+| OBS-03 | Conditional | After a harness audit-sink fault, client-visible success matches the declared `fail_open` or `fail_closed` mode |
+| OPS-01 | Conditional | After a harness invalid-config reload, last-known-good echo serving continues |
 
-Events push and webhook delivery, `private_key_jwt` client authentication, browser SSO/SAML, multi-tenant EMA trust, token revocation/introspection, signing-key rollover, Server Cards, advanced `subscriptions/listen`, cache isolation and operational fault injection remain planned or outside this release. The Events fixture advertises poll delivery only; it does not claim push or webhook support. Their absence is explicit; opaque forwarding alone does not qualify as extension conformance.
+Events push and webhook delivery, `private_key_jwt` client authentication, browser SSO/SAML, multi-tenant EMA trust, token revocation/introspection, signing-key rollover, Server Cards, advanced `subscriptions/listen` and cache isolation remain planned or outside this release. Operational fault injection for OBS-03 and OPS-01 uses harness-provided hook executables; see [docs/hooks.md](docs/hooks.md). The Events fixture advertises poll delivery only; it does not claim push or webhook support. Their absence is explicit; opaque forwarding alone does not qualify as extension conformance.
 
 ## Important protocol details exercised
 
@@ -299,6 +307,8 @@ These checks validate the runner, fixture and reference shim. They do not certif
 ## Extending the suite
 
 New checks should be isolated black-box test functions and added to `internal/suite/catalog.go`. Every test should identify its profile requirement, fixture prerequisites, expected external behaviour, negative side-effect assertion and evidence. Never turn a planned test into a pass merely because the relevant MCP method is forwarded.
+
+Faults that cannot be produced over the MCP endpoint use the hook adapter in [docs/hooks.md](docs/hooks.md): the harness names environment variables that hold absolute paths of executables. Interpretations of ROUTE-02, OBS-03 and OPS-01 that are not settled in EMGP 0.3.0 are recorded in PROFILE-GAPS as draft, non-normative text.
 
 ## References
 

@@ -29,9 +29,11 @@ type outcome struct {
 }
 
 type fixtureStats struct {
-	Requests map[string]int `json:"requests"`
-	Tools    map[string]int `json:"tools"`
-	Last     map[string]any `json:"last"`
+	Requests        map[string]int `json:"requests"`
+	Tools           map[string]int `json:"tools"`
+	Last            map[string]any `json:"last"`
+	SideEffects     map[string]int `json:"side_effects"`
+	ConnectionDrops int            `json:"connection_drops"`
 }
 
 func New(cfg config.Config, suiteVersion string) *Runner {
@@ -55,7 +57,7 @@ func (r *Runner) Run(ctx context.Context) (report.Report, error) {
 		Limitations: []string{
 			"This report is black-box evidence for the selected tests only; it is not a complete product certification.",
 			"Gateway provisioning is intentionally external to the runner. The gateway must already route the logical endpoint to the bundled fixture when fixture-backed tests are selected.",
-			"Tasks lifecycle, Skills integrity, MCP Apps resource fidelity, Events polling, and an initial OIDC/JWKS, bearer-token, OAuth Client Credentials and EMA ID-JAG exchange suite have executable checks. Events push/webhooks, private_key_jwt client authentication, token revocation/introspection, multi-tenant EMA policy integration, Server Cards and advanced operational controls remain unautomated.",
+			"Tasks lifecycle, Skills integrity, MCP Apps resource fidelity, Events polling, retry safety after an uncertain side effect, and an initial OIDC/JWKS, bearer-token, OAuth Client Credentials and EMA ID-JAG exchange suite have executable checks. Audit-sink failure and invalid-config reload require harness hook executables. Events push/webhooks, private_key_jwt client authentication, token revocation/introspection, multi-tenant EMA policy integration and Server Cards remain unautomated.",
 			"Cross-principal task and event-cursor isolation checks require two distinct test credentials and gateway policies that bind state access to the authenticated principal.",
 		},
 	}
@@ -130,6 +132,9 @@ func (r *Runner) handlers() map[string]testFunc {
 		"SKILL-01":     r.testSkillIntegrity,
 		"SKILL-02":     r.testSkillPathTraversal,
 		"APP-01":       r.testAppResourceFidelity,
+		"ROUTE-02":     r.testRetrySafetyAfterUncertainSideEffect,
+		"OBS-03":       r.testAuditSinkFailureBehaviour,
+		"OPS-01":       r.testAtomicConfigurationActivation,
 	}
 }
 
@@ -578,6 +583,13 @@ func (r *Runner) stats(ctx context.Context) (fixtureStats, error) {
 }
 
 func toolCount(s fixtureStats, tool string) int { return s.Tools[tool] }
+
+func sideEffectCount(s fixtureStats, nonce string) int {
+	if s.SideEffects == nil {
+		return 0
+	}
+	return s.SideEffects[nonce]
+}
 
 func hasPath(root any, dotted string) bool {
 	var current any = root

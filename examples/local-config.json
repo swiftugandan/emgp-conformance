@@ -13,6 +13,12 @@
   "fixture": {
     "control_url": "http://127.0.0.1:8091/__control"
   },
+  "hooks": {
+    "audit_fail_command_env": "",
+    "audit_restore_command_env": "",
+    "config_reload_invalid_command_env": "",
+    "audit_on_failure": ""
+  },
   "expectations": {
     "server_info_name": "emgp-fixture",
     "require_server_info": true,
