@@ -8,7 +8,7 @@
 - Adapter documentation in `docs/hooks.md` and draft, non-normative interpretations in PROFILE-GAPS (G-11, G-12, G-13).
 - Executable CORE-07: fixture tool `stream_sse` emits a deterministic SSE stream; the runner checks framing, heartbeat forwarding, cancellation propagation and write backpressure.
 - Executable ROUTE-01: fixture tool `ssrf_redirect` issues HTTP 307 toward a loopback trap; encoded Location values must not produce trap hits.
-- Draft, non-normative interpretations in PROFILE-GAPS G-14 and G-15.
+- Draft, non-normative interpretations in PROFILE-GAPS G-17 and G-18.
 
 ### Changed
 - Catalogue automation for the 51 existing IDs is now 18 automated, 24 conditional and 9 planned. No IDs were added or removed.

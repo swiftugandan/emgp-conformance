@@ -151,7 +151,7 @@ A missing hook is `SKIP`, never `PASS`.
 
 **Suite mapping:** OPS-01.
 
-## G-14 — SSE stream, cancellation and backpressure (CORE-07)
+## G-17 — SSE stream, cancellation and backpressure (CORE-07)
 
 **Draft interpretation, pending maintainer review, not normative.**
 
@@ -181,7 +181,7 @@ reader is not the oracle; OS socket buffers made that non-deterministic.
 
 **Suite mapping:** CORE-07.
 
-## G-15 — Destination integrity and SSRF controls (ROUTE-01)
+## G-18 — Destination integrity and SSRF controls (ROUTE-01)
 
 **Draft interpretation, pending maintainer review, not normative.**
 
