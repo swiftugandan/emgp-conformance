@@ -151,7 +151,7 @@ A missing hook is `SKIP`, never `PASS`.
 
 **Suite mapping:** OPS-01.
 
-## G-14 — `x-mcp-header` allowlist and header injection (CORE-11)
+## G-16 — `x-mcp-header` allowlist and header injection (CORE-11)
 
 **Draft interpretation, pending maintainer review, not normative.**
 
