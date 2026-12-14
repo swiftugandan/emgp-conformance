@@ -6,10 +6,12 @@
 - Executable ROUTE-02: fixture tool `unsafe_write` applies a side effect and drops the connection; the gateway must not replay that non-idempotent call.
 - Conditional OBS-03 and OPS-01 using harness-provided hook executables (audit sink fail/restore, invalid config reload). Missing hooks are `SKIP`, never `PASS`.
 - Executable CORE-11: fixture tool `header_probe` advertises `x-mcp-header` `Region`; unapproved, hop-by-hop and session headers must not reach upstream, and a disagreeing `Mcp-Param-Region` must not override the argument.
-- Adapter documentation in `docs/hooks.md` and draft, non-normative interpretations in PROFILE-GAPS (G-11, G-12, G-13, G-16).
+- Conditional AUTHZ-03 using harness-provided policy-unavailable/restore executables. Denied requests must not reach the upstream fixture.
+- Conditional AUTHZ-06: the test authority exposes RFC 7009 revocation and RFC 7662 introspection; a revoked access token must be denied within `expectations.revocation_bound`.
+- Adapter documentation in `docs/hooks.md` and draft, non-normative interpretations in PROFILE-GAPS (G-11 through G-16).
 
 ### Changed
-- Catalogue automation for the 51 existing IDs is now 17 automated, 24 conditional and 10 planned. No IDs were added or removed.
+- Catalogue automation for the 51 existing IDs is now 17 automated, 26 conditional and 8 planned. No IDs were added or removed.
 
 ## 0.3.0 — 2026-12-06
 

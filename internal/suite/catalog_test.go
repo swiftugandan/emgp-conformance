@@ -28,6 +28,20 @@ func TestCatalogUsesUniqueIDsAndKnownAutomationStates(t *testing.T) {
 			t.Fatalf("catalog test %q has unknown automation state %q", testCase.ID, testCase.Automation)
 		}
 	}
+	automated, conditional, planned := 0, 0, 0
+	for _, testCase := range catalog {
+		switch testCase.Automation {
+		case "automated":
+			automated++
+		case "conditional":
+			conditional++
+		case "planned":
+			planned++
+		}
+	}
+	if automated != 17 || conditional != 26 || planned != 8 {
+		t.Fatalf("catalog automation counts must stay 17 automated, 26 conditional, 8 planned; got %d/%d/%d", automated, conditional, planned)
+	}
 }
 
 func TestCommittedCatalogJSONMatchesCatalog(t *testing.T) {

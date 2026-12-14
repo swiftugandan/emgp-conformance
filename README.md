@@ -202,10 +202,13 @@ The selected tests run sequentially. JSON and JUnit reports are written to the c
 | `expectations.expect_cross_principal_event_denied` | Enables EVENT-02 when true and two distinct tokens are present |
 | `expectations.allow_missing_protocol_header_legacy` | Skips CORE-14 when the route intentionally accepts compatible legacy clients |
 | `expectations.maximum_request_bytes` | Documented request limit for CORE-06; zero disables it |
+| `expectations.revocation_bound` | Declared revocation-latency duration for AUTHZ-06, for example `0s` or `2s`; empty skips the test |
 | `hooks.audit_on_failure` | Declared audit fail-safe mode for OBS-03: `fail_open` or `fail_closed` |
 | `hooks.audit_fail_command_env` | Env var naming an absolute executable that makes the audit sink fail |
 | `hooks.audit_restore_command_env` | Env var naming an absolute executable that restores the audit sink |
 | `hooks.config_reload_invalid_command_env` | Env var naming an absolute executable that triggers a reload of invalid configuration |
+| `hooks.policy_unavailable_command_env` | Env var naming an absolute executable that makes the policy engine unavailable |
+| `hooks.policy_restore_command_env` | Env var naming an absolute executable that restores the policy engine |
 | `run.include` / `run.exclude` | Test IDs to include or exclude |
 | `run.report_path` / `run.junit_path` | JSON and optional JUnit output paths |
 
@@ -220,7 +223,7 @@ Only `PASS` contributes to passing conformance evidence. A skipped or unimplemen
 
 ## Automated coverage in v0.3.0
 
-The catalogue now contains 51 tests: 17 automated, 24 conditional and 10 planned. Automation status is checked against registered runner handlers in CI.
+The catalogue now contains 51 tests: 17 automated, 26 conditional and 8 planned. Automation status is checked against registered runner handlers in CI.
 
 | Test | Status | Assertion |
 |---|---|---|
@@ -239,6 +242,8 @@ The catalogue now contains 51 tests: 17 automated, 24 conditional and 10 planned
 | CORE-17 | Automated | `Mcp-Name` / tool-name mismatch rejected |
 | CORE-18 | Automated | `Mcp-Name` / resource-URI mismatch on `resources/read` rejected |
 | AUTHZ-01 | Conditional | Anonymous direct invocation of a protected tool denied |
+| AUTHZ-03 | Conditional | After a harness policy-engine fault, `tools/call` echo is denied and does not reach upstream |
+| AUTHZ-06 | Conditional | After RFC 7009 revoke at the test authority, the same token is denied within `expectations.revocation_bound` |
 | AUTHN-00 | Conditional | RFC 8414 OAuth metadata and separate IdP/authorization-server JWKS consistency |
 | AUTHN-08 | Conditional | RFC 9728 protected-resource metadata and authorization-server issuer binding |
 | AUTHN-01 | Conditional | Valid audience-bound token accepted; inbound bearer not passed through unchanged |
@@ -266,7 +271,7 @@ The catalogue now contains 51 tests: 17 automated, 24 conditional and 10 planned
 | OBS-03 | Conditional | After a harness audit-sink fault, client-visible success matches the declared `fail_open` or `fail_closed` mode |
 | OPS-01 | Conditional | After a harness invalid-config reload, last-known-good echo serving continues |
 
-Events push and webhook delivery, `private_key_jwt` client authentication, browser SSO/SAML, multi-tenant EMA trust, token revocation/introspection, signing-key rollover, Server Cards, advanced `subscriptions/listen` and cache isolation remain planned or outside this release. Operational fault injection for OBS-03 and OPS-01 uses harness-provided hook executables; see [docs/hooks.md](docs/hooks.md). The Events fixture advertises poll delivery only; it does not claim push or webhook support. Their absence is explicit; opaque forwarding alone does not qualify as extension conformance.
+Events push and webhook delivery, `private_key_jwt` client authentication, browser SSO/SAML, multi-tenant EMA trust, signing-key rollover, Server Cards, advanced `subscriptions/listen` and cache isolation remain planned or outside this release. Operational fault injection for OBS-03, OPS-01 and AUTHZ-03 uses harness-provided hook executables; AUTHZ-06 uses the test authority's RFC 7009/7662 endpoints. See [docs/hooks.md](docs/hooks.md). The Events fixture advertises poll delivery only; it does not claim push or webhook support. Their absence is explicit; opaque forwarding alone does not qualify as extension conformance.
 
 ## Important protocol details exercised
 
@@ -296,7 +301,7 @@ These checks validate the runner, fixture and reference shim. They do not certif
 - **JWT access tokens:** the gateway is tested as a resource-server enforcement point: issuer, resource audience, expiry, signing key and scope must be validated. The test only verifies that the inbound token is not forwarded unchanged; an independently audience-bound upstream token is not treated as a passthrough failure.
 - **Client Credentials:** tests use `client_secret_basic`; `private_key_jwt` and secret/key rotation remain unimplemented. The ext-auth repository landing page and the pinned specification path have carried inconsistent maturity labels, so this suite pins the `2026-07-28` document and tests its declared behavior rather than treating a repository summary label as definitive.
 - **EMA:** the test exercises the full server-side ID Token → ID-JAG → MCP access-token sequence. The IdP validates the ID Token issuer, signature, expiry, `aud` and multi-audience `azp` binding; the MCP authorization server validates the ID-JAG signature, `typ`, issuer, authorization-server audience, OAuth client binding, resource, subject, `jti`, `iat` and expiry. The suite does not perform browser SSO, SAML, external IdP administration, production policy evaluation or multi-tenant issuer/tenant trust. ID-JAG `jti` replay prevention is not yet implemented; presence and format are validated, but used IDs are not persisted as one-time assertions.
-- **Revocation:** the suite does not yet test introspection, revocation propagation or bounded access-token invalidation. A stateless JWT verifier cannot prove immediate revocation without an explicit revocation/introspection mechanism.
+- **Revocation:** AUTHZ-06 revokes a minted access token at the test authority (RFC 7009) and requires the gateway to deny it within `expectations.revocation_bound`, typically by consulting RFC 7662 introspection. A stateless JWT verifier that ignores revocation fails. ID-JAG replay prevention, `private_key_jwt` and JWKS rollover remain unimplemented.
 
 ## Extension-test boundaries
 
