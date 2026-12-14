@@ -42,8 +42,8 @@ The test fixture deliberately includes two Skills with the same `frontmatter.nam
 ## What is included
 
 - A single Go executable with `run`, `fixture`, `authority`, `list`, and `version` commands.
-- A deterministic mock MCP upstream implementing core protocol, Tasks, Skills, Events poll, and MCP Apps test paths. The fixture tool `unsafe_write` records a side effect and drops the connection for ROUTE-02. `stream_sse` emits a deterministic SSE stream for CORE-07. `ssrf_redirect` issues HTTP 307 toward a loopback trap for ROUTE-01.
-- A fixture control API exposing per-method and per-tool call counters, plus per-nonce side-effect counts, SSE cancellation/write counters and SSRF trap hits. Negative tests use it to prove rejected requests did not reach the upstream, that a dropped non-idempotent call was not replayed, that client disconnect cancelled the upstream stream, and that unapproved redirects were not followed.
+- A deterministic mock MCP upstream implementing core protocol, Tasks, Skills, Events poll, and MCP Apps test paths. The fixture tool `unsafe_write` records a side effect and drops the connection for ROUTE-02. `stream_sse` emits a deterministic SSE stream for CORE-07. `ssrf_redirect` issues HTTP 307 toward a loopback trap for ROUTE-01. `header_probe` advertises `x-mcp-header` `Region` for CORE-11.
+- A fixture control API exposing per-method and per-tool call counters, plus per-nonce side-effect counts, SSE cancellation/write counters, SSRF trap hits and selected inbound header observations. Negative tests use it to prove rejected requests did not reach the upstream, that a dropped non-idempotent call was not replayed, that client disconnect cancelled the upstream stream, that unapproved redirects were not followed, and that unapproved headers were not forwarded.
 - Optional harness hook executables for OBS-03 and OPS-01. See [docs/hooks.md](docs/hooks.md). Missing hooks are `SKIP`, never `PASS`.
 - JSON and JUnit XML reports. Reports contain no bearer tokens or request bodies.
 - A machine-readable test catalogue (`emgp-conformance list --json`) for CI and test orchestration.
@@ -73,7 +73,7 @@ Or use `make build test vet`; the build target creates `bin/` automatically.
 The fixture exposes:
 
 - `POST /mcp` — MCP endpoint.
-- `GET /__control/stats` — test-only method/tool invocation counters, per-nonce side-effect counts, connection-drop count, SSE cancellation/write counters and SSRF trap hits.
+- `GET /__control/stats` — test-only method/tool invocation counters, per-nonce side-effect counts, connection-drop count, SSE cancellation/write counters, SSRF trap hits and last-request header observations used by CORE-11.
 - `POST /__control/reset` — reset counters.
 
 The fixture is intentionally unauthenticated and binds to loopback by default. If a gateway runs in another network namespace, explicitly bind to an interface reachable from that isolated test network; do not publish it to the internet or connect it to production data.
@@ -223,7 +223,7 @@ Only `PASS` contributes to passing conformance evidence. A skipped or unimplemen
 
 ## Automated coverage in v0.3.0
 
-The catalogue now contains 51 tests: 18 automated, 26 conditional and 7 planned. Automation status is checked against registered runner handlers in CI.
+The catalogue now contains 51 tests: 19 automated, 26 conditional and 6 planned. Automation status is checked against registered runner handlers in CI.
 
 | Test | Status | Assertion |
 |---|---|---|
@@ -235,6 +235,7 @@ The catalogue now contains 51 tests: 18 automated, 26 conditional and 7 planned.
 | CORE-06 | Conditional | Configured request-size boundary |
 | CORE-07 | Automated | SSE framing and heartbeat forwarding; first paced event is not withheld; client disconnect cancels upstream |
 | CORE-08 | Automated | MRTR input request and response preservation |
+| CORE-11 | Automated | `x-mcp-header` `Region` forwarded as `Mcp-Param-Region`; unapproved, hop-by-hop and session headers must not reach upstream; a disagreeing parameter header must not override the argument |
 | CORE-13 | Automated | `MCP-Protocol-Version` header/body mismatch rejected |
 | CORE-14 | Conditional | Missing protocol header rejected on a modern-only route |
 | CORE-15 | Automated | Missing `Mcp-Method` rejected |
@@ -284,6 +285,7 @@ Events push and webhook delivery, `private_key_jwt` client authentication, brows
 6. A skill resource's content must match its published digest and byte size.
 7. MCP Apps HTML uses `text/html;profile=mcp-app`; the gateway preserves resource metadata, while the host renders and sandboxes it.
 8. Events poll cursors are opaque and must be preserved. EMGP additionally binds event-history access to the authenticated principal; the fixture advertises poll delivery only.
+9. Tool parameters annotated with `x-mcp-header` are mirrored as `Mcp-Param-{Name}`. Unapproved, hop-by-hop and gateway-owned session headers must not reach upstream, and a client parameter header must not override the corresponding argument.
 
 ## Verification
 
@@ -315,7 +317,7 @@ These checks validate the runner, fixture and reference shim. They do not certif
 
 New checks should be isolated black-box test functions and added to `internal/suite/catalog.go`. Every test should identify its profile requirement, fixture prerequisites, expected external behaviour, negative side-effect assertion and evidence. Never turn a planned test into a pass merely because the relevant MCP method is forwarded.
 
-Faults that cannot be produced over the MCP endpoint use the hook adapter in [docs/hooks.md](docs/hooks.md): the harness names environment variables that hold absolute paths of executables. Interpretations of ROUTE-02, OBS-03, OPS-01, AUTHZ-03, AUTHZ-06, CORE-07 and ROUTE-01 that are not settled in EMGP 0.3.0 are recorded in PROFILE-GAPS as draft, non-normative text.
+Faults that cannot be produced over the MCP endpoint use the hook adapter in [docs/hooks.md](docs/hooks.md): the harness names environment variables that hold absolute paths of executables. Interpretations of ROUTE-02, OBS-03, OPS-01, AUTHZ-03, AUTHZ-06, CORE-11, CORE-07 and ROUTE-01 that are not settled in EMGP 0.3.0 are recorded in PROFILE-GAPS as draft, non-normative text.
 
 ## References
 

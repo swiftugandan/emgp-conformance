@@ -39,6 +39,16 @@ progress events and a final result. The runner parses SSE, checks that the
 first paced event is not withheld, then disconnects (cancellation). The
 fixture control API is the oracle for upstream cancellation.
 
+### CORE-11 (no hook)
+
+Route the logical MCP endpoint to this suite's fixture. The fixture tool
+`header_probe` advertises `x-mcp-header: "Region"` on `arguments.region`.
+The runner sends a matching `Mcp-Param-Region` together with unapproved
+headers (`X-Emgp-Injected`, `Mcp-Session-Id`, `TE`, `Proxy-Authorization`).
+The fixture must observe `Mcp-Param-Region` equal to the argument and must
+not observe the unapproved headers. A later request whose `Mcp-Param-Region`
+disagrees with the argument must not apply that injected value upstream.
+
 ### ROUTE-01 (no hook)
 
 Route the logical MCP endpoint to this suite's fixture. The fixture starts a

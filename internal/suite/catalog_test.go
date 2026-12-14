@@ -39,8 +39,8 @@ func TestCatalogUsesUniqueIDsAndKnownAutomationStates(t *testing.T) {
 			planned++
 		}
 	}
-	if automated != 18 || conditional != 26 || planned != 7 {
-		t.Fatalf("catalog automation counts must stay 18 automated, 26 conditional, 7 planned; got %d/%d/%d", automated, conditional, planned)
+	if automated != 19 || conditional != 26 || planned != 6 {
+		t.Fatalf("catalog automation counts must stay 19 automated, 26 conditional, 6 planned; got %d/%d/%d", automated, conditional, planned)
 	}
 }
 

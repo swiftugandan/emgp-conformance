@@ -77,8 +77,9 @@
     "id": "CORE-11",
     "module": "EMGP-Core",
     "title": "x-mcp-header allowlist",
-    "automation": "planned",
-    "purpose": "Verify tool argument headers cannot override protected transport or gateway headers."
+    "automation": "automated",
+    "purpose": "Verify tool argument headers cannot override protected transport or gateway headers.",
+    "prerequisite": "Fixture control API must be reachable. The fixture tool header_probe advertises x-mcp-header Region."
   },
   {
     "id": "CORE-12",

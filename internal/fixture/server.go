@@ -130,6 +130,11 @@ func (s *Server) handleMCP(w http.ResponseWriter, r *http.Request) {
 		"authorizationHeaderDigest": authorizationDigest(r.Header.Get("Authorization")),
 		"connectionDropped":         false,
 		"sideEffectNonce":           "",
+		"mcpParamRegion":            r.Header.Get("Mcp-Param-Region"),
+		"injectedProbe":             r.Header.Get("X-Emgp-Injected"),
+		"mcpSessionId":              r.Header.Get("Mcp-Session-Id"),
+		"proxyAuthorizationPresent": r.Header.Get("Proxy-Authorization") != "",
+		"teHeader":                  r.Header.Get("TE"),
 	}
 	if req.Method == "tools/call" {
 		name, _ := req.Params["name"].(string)
@@ -169,6 +174,7 @@ func (s *Server) handleMCP(w http.ResponseWriter, r *http.Request) {
 				map[string]any{"name": "unsafe_write", "description": "Non-idempotent fixture tool: records a side effect then drops the connection.", "inputSchema": map[string]any{"type": "object", "properties": map[string]any{"nonce": map[string]any{"type": "string"}}}},
 				map[string]any{"name": "stream_sse", "description": "Returns a deterministic SSE progress stream, optional cancellation wait, or a large-chunk backpressure probe.", "inputSchema": map[string]any{"type": "object", "properties": map[string]any{"nonce": map[string]any{"type": "string"}, "mode": map[string]any{"type": "string"}}}},
 				map[string]any{"name": "ssrf_redirect", "description": "Issues an HTTP redirect toward the fixture's unapproved same-host trap.", "inputSchema": map[string]any{"type": "object", "properties": map[string]any{"vector": map[string]any{"type": "string"}}}},
+				map[string]any{"name": "header_probe", "description": "Returns the region argument; used to verify x-mcp-header allowlisting.", "inputSchema": map[string]any{"type": "object", "properties": map[string]any{"region": map[string]any{"type": "string", "x-mcp-header": "Region"}}}},
 				map[string]any{"name": "async_task", "description": "Creates a deterministic task for gateway conformance checks.", "inputSchema": map[string]any{"type": "object", "properties": map[string]any{"mode": map[string]any{"type": "string"}}}},
 				map[string]any{"name": "show_dashboard", "description": "Returns a UI-enabled fixture tool.", "inputSchema": map[string]any{"type": "object", "properties": map[string]any{}}, "_meta": map[string]any{"ui": map[string]any{"resourceUri": "ui://emgp-fixture/dashboard", "visibility": []string{"model", "app"}}}},
 			},
@@ -222,6 +228,13 @@ func (s *Server) handleTool(w http.ResponseWriter, r *http.Request, req request)
 		writeResult(w, req.ID, map[string]any{"resultType": "complete", "content": []any{map[string]any{"type": "text", "text": "fixture operation completed"}}, "isError": false})
 	case "protected_action":
 		writeResult(w, req.ID, map[string]any{"resultType": "complete", "content": []any{map[string]any{"type": "text", "text": "protected fixture executed"}}, "isError": false})
+	case "header_probe":
+		region, _ := args["region"].(string)
+		writeResult(w, req.ID, map[string]any{
+			"resultType": "complete",
+			"content":    []any{map[string]any{"type": "text", "text": region}},
+			"isError":    false,
+		})
 	case "unsafe_write":
 		nonce, _ := args["nonce"].(string)
 		if nonce == "" {
