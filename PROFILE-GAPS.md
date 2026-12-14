@@ -60,7 +60,7 @@ The extension also defines push streams and HTTPS webhooks. Push requires SSE fr
 
 The local test authority publishes separate RFC 8414 metadata/JWKS for an enterprise IdP issuer and an MCP authorization-server issuer. For path-bearing issuers it inserts `/.well-known/oauth-authorization-server` between the host and issuer path, as RFC 8414 requires. Its HTTP loopback mode is a local development exception; non-loopback binds require HTTPS. The runner also rejects remote HTTP gateway and authorization URLs by default, with explicit unsafe opt-ins reserved for isolated test networks. EMA exercises the full server-side sequence: an IdP-client-authenticated RFC 8693 request exchanges a test OIDC ID Token for an ID-JAG; a separately authenticated MCP authorization-server client then submits that ID-JAG through the RFC 7523 JWT-bearer grant to obtain a resource-bound access token. The IdP and authorization-server client registrations can be different.
 
-The IdP validates ID Token signature, issuer, subject, expiry, `iat`, client audience and multi-audience `azp` binding. The ID-JAG validator checks signature, `typ`, issuer, authorization-server audience, OAuth client binding, resource, subject, `jti`, `iat` and expiry. It does not yet persist `jti` values for replay prevention. The fixture also does not implement browser SSO, SAML, multi-tenant issuer policy, production key rotation, external policy administration or revocation/introspection. Client Credentials is exercised with `client_secret_basic`; `private_key_jwt` remains unimplemented.
+The IdP validates ID Token signature, issuer, subject, expiry, `iat`, client audience and multi-audience `azp` binding. The ID-JAG validator checks signature, `typ`, issuer, authorization-server audience, OAuth client binding, resource, subject, `jti`, `iat` and expiry. It does not yet persist `jti` values for replay prevention. The fixture also does not implement browser SSO, SAML, multi-tenant issuer policy, production key rotation or external policy administration. Access-token RFC 7009 revocation and RFC 7662 introspection used by AUTHZ-06 are described in G-15. Client Credentials is exercised with `client_secret_basic`; `private_key_jwt` remains unimplemented.
 
 **Suite mappings:** AUTHN-00, AUTHZ-CC-01/02 and AUTHZ-EMA-01 through AUTHZ-EMA-05.
 
@@ -150,6 +150,68 @@ Those remain uncovered.
 A missing hook is `SKIP`, never `PASS`.
 
 **Suite mapping:** OPS-01.
+
+## G-14 — Authorization fail-closed when policy cannot be evaluated (AUTHZ-03)
+
+**Draft interpretation, pending maintainer review, not normative.**
+
+EMGP requires authorization to fail closed when the policy engine is
+unavailable, times out, or otherwise cannot produce a decision. Listing,
+possession of a resource identifier, or an earlier successful request is not
+a substitute for a current allow decision.
+
+This version of AUTHZ-03 exercises that fail-closed property with one
+operation: `tools/call` of the fixture tool `echo`. The harness must actually
+make the gateway's policy engine unavailable. After that fault:
+
+- the same echo must not return a successful JSON-RPC result
+- the request must not reach the upstream fixture
+
+HTTP 401, 403, 5xx, a JSON-RPC error, or a transport error are all acceptable
+client-visible denials. Forwarding and then hiding the result is a failure.
+A missing hook is `SKIP`, never `PASS`. A no-op hook will `FAIL` because the
+request still succeeds and reaches upstream.
+
+Per-method allow/deny matrices, hidden-tool invocation, stale policy
+snapshots, deny-overrides, cross-tenant cases and MCP Apps host/action-path
+authorization remain uncovered. Those need additional catalogue IDs.
+
+**Suite mapping:** AUTHZ-03.
+
+## G-15 — Revocation within a declared bound (AUTHZ-06)
+
+**Draft interpretation, pending maintainer review, not normative.**
+
+EMGP requires a revoked identity or grant to be denied within a declared
+revocation-latency bound rather than at an unspecified later time. A
+stateless JWT signature check is not sufficient: without introspection,
+revocation, or an equivalent issuer-driven invalidation path, an unexpired
+token remains usable after revoke.
+
+This suite treats the bound as `expectations.revocation_bound`, a Go duration
+that the harness must set to the gateway's documented latency (including
+`0s` when the gateway claims immediate enforcement). The runner:
+
+1. mints a valid audience-bound access token at the local test authority
+2. proves the gateway accepts it for `expectations.protected_tool`
+3. revokes that token at the authority's RFC 7009 endpoint
+4. waits for the bound
+5. retries the same token; the gateway must deny with HTTP 401 or 403 and the
+   request must not reach the upstream fixture
+
+The test authority advertises RFC 7009 `revocation_endpoint` and RFC 7662
+`introspection_endpoint` on the MCP authorization-server issuer. It records
+SHA-256 token fingerprints only; raw tokens are not stored in admin state or
+reports. Unknown tokens introspect as `active: false`. Revoking an unknown
+token still returns HTTP 200.
+
+The suite does not assume instantaneous revocation, measure sub-bound
+intermediate accepts, or test ID-JAG replay, `private_key_jwt`, JWKS
+rollover, or distributed replica propagation. Missing `auth.enabled` or an
+empty bound is `SKIP`, never `PASS`. A gateway that continues to accept the
+revoked JWT after the bound `FAIL`s.
+
+**Suite mapping:** AUTHZ-06.
 
 ## G-17 — SSE stream, cancellation and backpressure (CORE-07)
 
