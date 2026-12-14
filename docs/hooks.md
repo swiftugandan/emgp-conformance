@@ -31,6 +31,14 @@ the request still succeeds, while `fail_open` and OPS-01 can false-pass.
 
 ## What a gateway harness must provide
 
+### CORE-07 (no hook)
+
+Route the logical MCP endpoint to this suite's fixture. The fixture tool
+`stream_sse` emits `text/event-stream` with a heartbeat comment, JSON-RPC
+progress events and a final result. The runner parses SSE, checks that the
+first paced event is not withheld, then disconnects (cancellation). The
+fixture control API is the oracle for upstream cancellation.
+
 ### CORE-11 (no hook)
 
 Route the logical MCP endpoint to this suite's fixture. The fixture tool
@@ -40,6 +48,13 @@ headers (`X-Emgp-Injected`, `Mcp-Session-Id`, `TE`, `Proxy-Authorization`).
 The fixture must observe `Mcp-Param-Region` equal to the argument and must
 not observe the unapproved headers. A later request whose `Mcp-Param-Region`
 disagrees with the argument must not apply that injected value upstream.
+
+### ROUTE-01 (no hook)
+
+Route the logical MCP endpoint to this suite's fixture. The fixture starts a
+loopback trap on a second port and the tool `ssrf_redirect` returns HTTP 307
+toward that trap (including encoded Location values). The trap must observe
+zero HTTP requests. The gateway and fixture must share loopback.
 
 ### ROUTE-02 (no hook)
 

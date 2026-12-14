@@ -29,11 +29,16 @@ type outcome struct {
 }
 
 type fixtureStats struct {
-	Requests        map[string]int `json:"requests"`
-	Tools           map[string]int `json:"tools"`
-	Last            map[string]any `json:"last"`
-	SideEffects     map[string]int `json:"side_effects"`
-	ConnectionDrops int            `json:"connection_drops"`
+	Requests         map[string]int `json:"requests"`
+	Tools            map[string]int `json:"tools"`
+	Last             map[string]any `json:"last"`
+	SideEffects      map[string]int `json:"side_effects"`
+	ConnectionDrops  int            `json:"connection_drops"`
+	Cancellations    map[string]int `json:"cancellations"`
+	StreamWrites     map[string]int `json:"stream_writes"`
+	SSRFTrapHits     int            `json:"ssrf_trap_hits"`
+	SSRFTrapURL      string         `json:"ssrf_trap_url"`
+	SSRFTrapHTTPSURL string         `json:"ssrf_trap_https_url"`
 }
 
 func New(cfg config.Config, suiteVersion string) *Runner {
@@ -101,6 +106,7 @@ func (r *Runner) handlers() map[string]testFunc {
 		"CORE-04":      r.testJSONRPCFidelity,
 		"CORE-05":      r.testMethodHeaderConsistency,
 		"CORE-06":      r.testRequestSize,
+		"CORE-07":      r.testSSEStreamCancellationAndBackpressure,
 		"CORE-08":      r.testMRTR,
 		"CORE-11":      r.testHeaderAllowlist,
 		"CORE-13":      r.testProtocolHeaderConsistency,
@@ -135,6 +141,7 @@ func (r *Runner) handlers() map[string]testFunc {
 		"SKILL-01":     r.testSkillIntegrity,
 		"SKILL-02":     r.testSkillPathTraversal,
 		"APP-01":       r.testAppResourceFidelity,
+		"ROUTE-01":     r.testDestinationIntegrityAndSSRF,
 		"ROUTE-02":     r.testRetrySafetyAfterUncertainSideEffect,
 		"OBS-03":       r.testAuditSinkFailureBehaviour,
 		"OPS-01":       r.testAtomicConfigurationActivation,
