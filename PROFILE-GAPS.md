@@ -151,6 +151,44 @@ A missing hook is `SKIP`, never `PASS`.
 
 **Suite mapping:** OPS-01.
 
+## G-14 — `x-mcp-header` allowlist and header injection (CORE-11)
+
+**Draft interpretation, pending maintainer review, not normative.**
+
+MCP Streamable HTTP (`2026-07-28`) lets a tool parameter carry an
+`x-mcp-header` annotation. That annotation is a schema property, not an HTTP
+header. Its value is the suffix of `Mcp-Param-{Name}` (for example
+`x-mcp-header: "Region"` produces `Mcp-Param-Region`). This suite's fixture
+tool `header_probe` advertises that annotation on `arguments.region`.
+
+An EMGP gateway terminates and parses the request, so it is treated as a
+server that processes the body, not as an opaque HTTP hop:
+
+- Header *names* are compared case-insensitively (RFC 9110). Header *values*
+  remain case-sensitive after any MCP Base64 decode. This version does not
+  send non-canonical wire spellings; the runner uses Go's canonical MIME
+  header form.
+- The allowlisted `Mcp-Param-Region` value must reach the upstream fixture
+  and equal the tool argument. A gateway that never forwards, or that drops
+  the allowlisted parameter header, fails.
+- Unapproved client headers must not appear on the upstream request. The
+  oracles are `X-Emgp-Injected` and a client-supplied `Mcp-Session-Id`.
+  Hop-by-hop `TE` and credential `Proxy-Authorization` must also be absent;
+  some HTTP reverse proxies already strip those, so they are not the
+  distinguishing fail oracle.
+- A client `Mcp-Param-Region` that disagrees with `arguments.region` (wrong
+  value or wrong value case) must not win at upstream. Rejecting with HTTP
+  400 / `-32020` before execution is accepted. Regenerating the header from
+  the body so the fixture still sees the argument value is also accepted.
+  Forwarding the injected header value is a failure.
+
+This version does not test Base64 encoding of non-ASCII parameter values,
+`x-mcp-header` annotations that would be invalid at schema load, or treating
+the annotation as a raw HTTP field name (MCP always constructs
+`Mcp-Param-{Name}`). Those remain uncovered.
+
+**Suite mapping:** CORE-11.
+
 ## References
 
 - https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2026-07-28/basic/transports/streamable-http.mdx

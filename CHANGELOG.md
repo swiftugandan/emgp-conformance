@@ -5,10 +5,11 @@
 ### Added
 - Executable ROUTE-02: fixture tool `unsafe_write` applies a side effect and drops the connection; the gateway must not replay that non-idempotent call.
 - Conditional OBS-03 and OPS-01 using harness-provided hook executables (audit sink fail/restore, invalid config reload). Missing hooks are `SKIP`, never `PASS`.
-- Adapter documentation in `docs/hooks.md` and draft, non-normative interpretations in PROFILE-GAPS (G-11, G-12, G-13).
+- Executable CORE-11: fixture tool `header_probe` advertises `x-mcp-header` `Region`; unapproved, hop-by-hop and session headers must not reach upstream, and a disagreeing `Mcp-Param-Region` must not override the argument.
+- Adapter documentation in `docs/hooks.md` and draft, non-normative interpretations in PROFILE-GAPS (G-11, G-12, G-13, G-14).
 
 ### Changed
-- Catalogue automation for the 51 existing IDs is now 16 automated, 24 conditional and 11 planned. No IDs were added or removed.
+- Catalogue automation for the 51 existing IDs is now 17 automated, 24 conditional and 10 planned. No IDs were added or removed.
 
 ## 0.3.0 — 2026-12-06
 
