@@ -72,6 +72,85 @@ The fixture verifies that `jti` is present and non-empty, but it does not retain
 
 The `2026-07-28` Client Credentials document is stored under a `stable` specification path, while the ext-auth repository landing/summary has also described the extension as Draft. These labels are not treated as interchangeable. This suite pins the specification document revision and tests the described grant behavior; it does not make a standalone maturity assertion from the repository summary.
 
+## G-11 — Retry safety after an uncertain side effect (ROUTE-02)
+
+**Draft interpretation, pending maintainer review, not normative.**
+
+EMGP requires that a gateway must not automatically replay a non-idempotent
+operation after an upstream side effect when the response is lost. This suite
+treats `tools/call` of the fixture tool `unsafe_write` as that operation. The
+fixture increments a per-nonce counter and then drops the TCP connection
+without writing a response.
+
+The oracle is the fixture counter: the nonce must be observed exactly once.
+Zero means the gateway did not forward (a no-op or echo stub cannot pass). Two
+or more means the gateway retried after the side effect. A successful JSON-RPC
+result is also a failure: the fixture never produces one for this tool.
+
+Client-visible mapping of the drop (HTTP 502, 504, connection error, or a
+JSON-RPC error) is not specified. Safe retry of an operation with a proven
+idempotency contract, or retry after proof of non-execution, is not tested in
+this version.
+
+**Suite mapping:** ROUTE-02.
+
+## G-12 — Audit sink failure behaviour (OBS-03)
+
+**Draft interpretation, pending maintainer review, not normative.**
+
+EMGP requires security-critical audit failure to follow a declared fail-safe
+policy. The suite does not infer the mode from the gateway. The harness must
+set `hooks.audit_on_failure` to `fail_open` or `fail_closed` to match the
+gateway configuration, and must provide executables that actually fail and
+restore the sink.
+
+Client-observable contract used by this test:
+
+- `fail_closed`: after the audit sink is failed, a subsequent `tools/call`
+  echo must not return a successful JSON-RPC result (HTTP 200 with `result`).
+  HTTP 5xx, a JSON-RPC error, or a transport error are all acceptable
+  evidence.
+- `fail_open`: after the audit sink is failed, that same echo must still
+  return a successful JSON-RPC result.
+
+The suite does not require `fail_closed` to prevent upstream execution.
+Implementations may emit the audit record after forwarding and still withhold
+the original result from the client. Event-class distinctions (deny vs allow,
+security-critical vs informational) are not subdivided; the test uses an
+ordinary echo. Recovery, retry/duplication, retention and tamper-evidence are
+out of scope for this version.
+
+A missing hook is `SKIP`, never `PASS`. A hook that does not actually fail the
+sink will `FAIL` `fail_closed` (the request still succeeds) and can
+false-pass `fail_open`; that is a harness defect.
+
+**Suite mapping:** OBS-03.
+
+## G-13 — Atomic configuration activation (OPS-01)
+
+**Draft interpretation, pending maintainer review, not normative.**
+
+EMGP requires that an invalid candidate configuration cannot replace the last
+known-good snapshot. The suite treats "invalid" as any candidate the
+implementation should reject (parse error, failed validation, unloadable
+snapshot). The harness executable must actually submit that candidate for
+activation (for example by writing a bad file and sending `SIGHUP` or posting
+a reload).
+
+The oracle is client-visible serving: a `tools/call` echo that succeeded
+before the hook must still succeed with the same payload afterwards. If the
+invalid candidate were applied, that route should stop serving; a gateway that
+applies it therefore fails. A gateway that never served in the first place
+also fails.
+
+This version does not test partial field application, in-flight request
+atomicity, multi-replica split-brain, or rollback of a *valid* candidate.
+Those remain uncovered.
+
+A missing hook is `SKIP`, never `PASS`.
+
+**Suite mapping:** OPS-01.
+
 ## References
 
 - https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2026-07-28/basic/transports/streamable-http.mdx

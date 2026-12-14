@@ -290,22 +290,25 @@
     "id": "ROUTE-02",
     "module": "EMGP-Core",
     "title": "Retry safety after uncertain side effects",
-    "automation": "planned",
-    "purpose": "Verify the gateway does not replay side-effecting operations after response loss."
+    "automation": "automated",
+    "purpose": "Verify the gateway does not replay side-effecting operations after response loss.",
+    "prerequisite": "Fixture control API must be reachable. The fixture tool unsafe_write applies a side effect then drops the connection."
   },
   {
     "id": "OPS-01",
     "module": "EMGP-Operations",
     "title": "Atomic configuration activation",
-    "automation": "planned",
-    "purpose": "Verify invalid candidate configuration cannot partially replace the last known-good snapshot."
+    "automation": "conditional",
+    "purpose": "Verify invalid candidate configuration cannot partially replace the last known-good snapshot.",
+    "prerequisite": "Set hooks.config_reload_invalid_command_env to an absolute executable that triggers a reload of invalid configuration."
   },
   {
     "id": "OBS-03",
     "module": "EMGP-Core",
     "title": "Audit sink failure behaviour",
-    "automation": "planned",
-    "purpose": "Verify security-critical audit failure is handled according to the declared fail-safe policy."
+    "automation": "conditional",
+    "purpose": "Verify security-critical audit failure is handled according to the declared fail-safe policy.",
+    "prerequisite": "Set hooks.audit_on_failure to fail_open or fail_closed and provide hooks.audit_fail_command_env and hooks.audit_restore_command_env executables."
   },
   {
     "id": "EVENT-01",

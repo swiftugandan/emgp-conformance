@@ -17,6 +17,7 @@ type Config struct {
 	Fixture        Fixture      `json:"fixture"`
 	Auth           Auth         `json:"auth"`
 	Expectations   Expectations `json:"expectations"`
+	Hooks          Hooks        `json:"hooks"`
 	Run            Run          `json:"run"`
 }
 
@@ -49,6 +50,17 @@ type Gateway struct {
 
 type Fixture struct {
 	ControlURL string `json:"control_url"`
+}
+
+// Hooks names environment variables whose values are absolute paths of
+// harness-provided executables. The runner invokes each path with no
+// arguments. Missing or empty variables cause the dependent test to SKIP,
+// never PASS.
+type Hooks struct {
+	AuditFailCommandEnv           string `json:"audit_fail_command_env"`
+	AuditRestoreCommandEnv        string `json:"audit_restore_command_env"`
+	ConfigReloadInvalidCommandEnv string `json:"config_reload_invalid_command_env"`
+	AuditOnFailure                string `json:"audit_on_failure"`
 }
 
 type Expectations struct {
@@ -128,6 +140,11 @@ func (c *Config) Validate() error {
 	}
 	if c.Expectations.MaximumRequestBytes < 0 {
 		return errors.New("expectations.maximum_request_bytes cannot be negative")
+	}
+	switch strings.ToLower(strings.TrimSpace(c.Hooks.AuditOnFailure)) {
+	case "", "fail_open", "fail_closed":
+	default:
+		return errors.New("hooks.audit_on_failure must be fail_open, fail_closed, or empty")
 	}
 	if c.Auth.Enabled {
 		for name, value := range map[string]string{"auth.authority_url": c.Auth.AuthorityURL, "auth.issuer": c.Auth.Issuer, "auth.audience": c.Auth.Audience, "auth.client_id": c.Auth.ClientID, "auth.client_secret_env": c.Auth.ClientSecretEnv} {
