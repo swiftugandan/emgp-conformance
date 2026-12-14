@@ -5,11 +5,12 @@
 ### Added
 - Loopback-only OAuth test authority with distinct enterprise IdP and MCP authorization-server issuers, RSA signing keys and independent OAuth client registrations.
 - RFC 8414 OAuth Authorization Server Metadata endpoints using the required well-known-path insertion before issuer paths, plus JWKS endpoints for both issuers.
+- RFC 9728 protected-resource metadata verification that the advertised resource URI and trusted authorization-server issuer match the configured values.
 - OAuth Client Credentials token endpoint using `client_secret_basic`, resource indicators and RS256 JWT access tokens (`typ=at+jwt`).
 - Complete EMA server-side flow: an ID Token is exchanged at the enterprise IdP using RFC 8693 for an `oauth-id-jag+jwt`, then the ID-JAG is exchanged at the MCP authorization server using the RFC 7523 JWT bearer grant.
-- ID-JAG validation for signature/key, issuer, authorization-server audience, authenticated-client binding, resource binding, subject and expiry.
+- ID-JAG validation for signature/key, `typ`, issuer, authorization-server audience, authenticated-client binding, resource binding, subject, `jti`, `iat` and expiry.
 - Test-token minting for expired, wrong-issuer, wrong-audience, insufficient-scope, invalid-signature and unknown-`kid` negative cases; ID Token validation includes multi-audience `azp` checks.
-- Authentication tests for RFC 8414 metadata and distinct JWKS, valid access tokens, token rejection before upstream execution, Client Credentials, and the complete ID Token → ID-JAG → access-token EMA flow.
+- Authentication tests for RFC 8414 metadata and distinct JWKS, RFC 9728 resource metadata, valid access tokens, token rejection before upstream execution, Client Credentials, and the complete ID Token → ID-JAG → access-token EMA flow.
 - A token-fingerprint assertion proving the gateway does not forward the inbound client bearer token unchanged to the upstream MCP server.
 - End-to-end reference-gateway integration covering 16 authentication and authorization cases, using distinct IdP and MCP authorization-server client credentials.
 
